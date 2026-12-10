@@ -66,7 +66,7 @@ Esta revisión propone cambios; no implementa correcciones. Las referencias corr
 
 ## Decisiones de alcance, no fallos inequívocos
 
-- **API frente a HTML:** las ocho rutas registradas son web; las acciones retornan vistas o redirecciones, no una API JSON. La pauta habla de API y también pide vistas con datos estáticos. Debe aclararse esa interpretación antes de agregar `routes/api.php`, nuevos controladores o contratos JSON; una API completa no se justifica por defecto.
+- **API frente a HTML:** las ocho rutas registradas son web; las acciones retornan vistas o redirecciones, no una API JSON. Los requisitos hablan de API y también piden vistas con datos estáticos. Debe aclararse esa interpretación antes de agregar `routes/api.php`, nuevos controladores o contratos JSON; una API completa no se justifica por defecto.
 - **Edición parcial:** el formulario permite cambiar nombre, estado y monto; no ofrece fecha ni responsable. Si “actualizar proyecto” incluye todos los campos editables, añadir los dos campos faltantes y sus reglas de validación en el mismo flujo. El enunciado no define una política de edición por campo.
 - **Latencia UF:** el widget hace una solicitud síncrona por cada visita al listado y puede esperar hasta dos segundos. Para esta demostración el timeout ya limita el daño; introducir una caché corta solo si se observa carga o latencia suficiente para justificarla, preservando la fecha del indicador.
 - **Apache local:** `.htaccess` niega acceso a la raíz y `public/.htaccess` permite solo conexiones locales. Es una protección deliberada para Laragon, no una configuración de despliegue público. El servidor web de un despliegue debe apuntar a `public` y definir sus propias reglas de acceso.
