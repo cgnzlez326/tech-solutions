@@ -28,6 +28,17 @@ class SetupTest extends TestCase
         $files->copy($root.'/.env.example', $this->directory.'/.env.example');
     }
 
+    public function test_environment_example_uses_the_course_mysql_database(): void
+    {
+        $environment = \Dotenv\Dotenv::parse(file_get_contents(dirname(__DIR__, 2).'/.env.example'));
+
+        $this->assertSame('mysql', $environment['DB_CONNECTION']);
+        $this->assertSame('desarrollo_software_1', $environment['DB_DATABASE']);
+        $this->assertSame('', $environment['DB_PASSWORD']);
+        $this->assertSame('', $environment['APP_KEY']);
+        $this->assertSame('', $environment['JWT_SECRET']);
+    }
+
     protected function tearDown(): void
     {
         (new Filesystem)->deleteDirectory($this->directory);
@@ -35,6 +46,7 @@ class SetupTest extends TestCase
 
     public function test_setup_can_be_repeated_without_replacing_configuration_or_data(): void
     {
+        $this->useSqliteExample();
         $first = $this->runSetup();
         $this->assertSame(0, $first->getExitCode(), $first->getErrorOutput().$first->getOutput());
         $environmentHash = hash_file('sha256', $this->directory.'/.env');
@@ -63,7 +75,8 @@ class SetupTest extends TestCase
 
         foreach ([
             str_replace('APP_ENV=local', 'APP_ENV=production', $example),
-            str_replace('DB_CONNECTION=sqlite', 'DB_CONNECTION=mysql', $example),
+            str_replace('DB_CONNECTION=mysql', 'DB_CONNECTION=pgsql', $example),
+            str_replace('DB_PORT=3306', 'DB_PORT=1', $example),
             preg_replace('/^APP_KEY=.*\R/m', '', $example),
         ] as $environment) {
             file_put_contents($this->directory.'/.env', $environment);
@@ -74,6 +87,13 @@ class SetupTest extends TestCase
         }
     }
 
+    private function useSqliteExample(): void
+    {
+        $example = file_get_contents($this->directory.'/.env.example');
+        $example = str_replace('DB_CONNECTION=mysql', 'DB_CONNECTION=sqlite', $example);
+        file_put_contents($this->directory.'/.env.example', preg_replace('/^DB_DATABASE=.*\R/m', '', $example));
+    }
+
     private function runSetup(): Process
     {
         $process = new Process([PHP_BINARY, 'scripts/setup.php'], $this->directory, [
@@ -81,6 +101,8 @@ class SetupTest extends TestCase
             'APP_KEY' => false,
             'DB_CONNECTION' => false,
             'DB_DATABASE' => false,
+            'DB_HOST' => false,
+            'DB_PORT' => false,
             'DB_URL' => false,
             'APP_CONFIG_CACHE' => false,
         ]);

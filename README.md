@@ -1,6 +1,6 @@
 # Tech Solutions
 
-Gestión de proyectos con Laravel 13.39.0, Blade y API JSON. Los usuarios y proyectos se guardan en SQLite o MySQL mediante Eloquent.
+Gestión de proyectos con Laravel 13.39.0, Blade y API JSON. Los usuarios y proyectos se guardan en MySQL (base `desarrollo_software_1`) mediante Eloquent.
 
 Autores: Camilo González Moraga y Jeremías Roa Jerez.
 
@@ -8,14 +8,15 @@ Autores: Camilo González Moraga y Jeremías Roa Jerez.
 
 Para Windows, Linux o macOS:
 
-- PHP 8.5.12 probado (mínimo 8.4.1), con las extensiones requeridas por Composer y SQLite (`pdo_sqlite` y `sqlite3`).
+- PHP 8.5.12 probado (mínimo 8.4.1), con las extensiones requeridas por Composer, `pdo_mysql` para la aplicación y `pdo_sqlite` para la suite de pruebas.
+- MySQL 8.4 probado (el incluido en Laragon), escuchando en `127.0.0.1:3306`.
 - Composer 2 y Git.
 - Node.js 24.20.0 y npm 11.19.0 probados. La versión de Node está en `.nvmrc`; debe seleccionarse con un gestor compatible o instalarse desde [Node.js](https://nodejs.org/dist/v24.20.0/).
 - Internet para instalar dependencias y descargar las fuentes del frontend.
 
 ## Instalación
 
-Con los requisitos disponibles en la terminal:
+Inicia MySQL y, con los requisitos disponibles en la terminal:
 
 ```sh
 git clone https://github.com/cgnzlez326/tech-solutions.git
@@ -23,9 +24,22 @@ cd tech-solutions
 composer run setup
 ```
 
-El setup instala dependencias, prepara `.env`, clave y SQLite, ejecuta migraciones y compila el frontend. Se puede repetir conservando configuración y datos; solo admite el entorno `local` y SQLite predeterminado. No requiere MySQL.
+El setup instala dependencias, copia `.env.example` como `.env` si no existe, genera `APP_KEY`, ejecuta las migraciones sobre MySQL (crea `desarrollo_software_1` si aún no existe) y compila el frontend. Se puede repetir conservando configuración y datos; solo admite el entorno `local`.
 
-Ejecuta `php artisan jwt:secret` una vez para generar la clave de autenticación en `.env`. Si la instalación ya existía, instala las dependencias con `composer install` y aplica la migración con `php artisan migrate`.
+`.env.example` ya declara la conexión pedida por la pauta:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=desarrollo_software_1
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Si tu usuario `root` tiene contraseña, complétala solo en tu `.env` local antes del setup. Si ya tenías un `.env` con `DB_CONNECTION=sqlite`, reemplaza ese bloque por el anterior y ejecuta `php artisan config:clear`. El setup todavía acepta SQLite local (`DB_CONNECTION=sqlite` sin `DB_DATABASE`) como alternativa sin servidor.
+
+Ejecuta `php artisan jwt:secret` una vez para generar la clave de firma de la API en `.env`. Si la instalación ya existía, instala las dependencias con `composer install` y aplica la migración con `php artisan migrate`.
 
 Para cargar los dos proyectos de ejemplo en una instalación nueva:
 
@@ -63,7 +77,7 @@ Vite sirve CSS y JavaScript. Las vistas de proyectos actuales tienen estilos int
 
 1. Clonar en `C:\laragon\www\tech-solutions`.
 2. Seleccionar PHP 8.5.12 **Thread Safe x64** para Apache y Node 24.20.0. Abrir una terminal nueva y comprobar `php -v`, `node -v` y `npm -v`.
-3. Ejecutar `composer run setup` para usar SQLite o seguir los pasos de MySQL de la U2.
+3. Iniciar MySQL desde Laragon y ejecutar `composer run setup`.
 4. Configurar el sitio con **DocumentRoot en `tech-solutions/public`**, permitir `.htaccess`, habilitar `mod_rewrite` y recargar Apache. Ajustar `APP_URL` en `.env` al dominio local.
 
 Si Node 24.20.0 no aparece, añadir esta entrada en **Tools → Quick add → Configuration**, instalarla desde Quick add y seleccionarla en **Node.js → Version**:
@@ -74,27 +88,33 @@ node-24.20=https://nodejs.org/dist/v24.20.0/node-v24.20.0-win-x64.zip
 
 Apache ejecuta el backend; mantener solo la terminal de `npm run dev -- --host=127.0.0.1` para Vite. También está disponible [la URL de la carpeta local](http://localhost/tech-solutions/public/proyectos). Las reglas Apache incluidas permiten únicamente acceso local y protegen la raíz del proyecto.
 
-### MySQL para la U2
+### Verificar la base MySQL
 
-Iniciar MySQL en Laragon, habilitar `pdo_mysql` y crear la base `desarrollo_software_1`. Copiar `.env.example` como `.env` si aún no existe y ajustar estas variables.
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=desarrollo_software_1
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Completar `DB_PASSWORD` localmente con la contraseña indicada en la pauta. Ejecutar `composer install` y `php artisan config:clear`. Si `APP_KEY` o `JWT_SECRET` están vacías, generarlas con `php artisan key:generate` y `php artisan jwt:secret`, respectivamente.
+Con MySQL iniciado, comprobar las migraciones y cargar los datos de demostración en una instalación nueva:
 
 ```sh
-php artisan migrate
+php artisan migrate:status
 php artisan db:seed
 ```
 
-`migrate` crea o actualiza el esquema de usuarios y proyectos. `db:seed` prepara los datos de demostración en una instalación nueva. Abrir `/registro` para crear una cuenta y luego `/login` para ingresar a los proyectos.
+`migrate:status` debe mostrar todas las migraciones como `Ran` sobre la conexión `mysql`. Abrir `/registro` para crear una cuenta y luego `/login` para ingresar a los proyectos.
+
+## Autenticación: sesión web y JWT de la API
+
+La aplicación tiene dos puertas de entrada con el mismo modelo `User` y la misma tabla de proyectos, pero cada una usa un mecanismo de autenticación distinto (guards de `config/auth.php`).
+
+| | Sesión web (`guard web`) | JWT de la API (`guard api`) |
+| --- | --- | --- |
+| Rutas | `routes/web.php`: `/login`, `/registro`, `/proyectos/...` (Blade) | `routes/api.php`: `/api/login`, `/api/registro`, `/api/proyectos/...` (JSON) |
+| Cliente | Navegador | Postman, `curl` u otro cliente HTTP |
+| Inicio de sesión | Formulario `POST /login`; Laravel regenera la sesión y redirige a `/proyectos` | `POST /api/login` responde `access_token`, `token_type` y `expires_in` |
+| Qué viaja en cada solicitud | Cookie de sesión cifrada (`laravel-session`, derivada de `APP_NAME`); los datos quedan en el servidor (`SESSION_DRIVER=file`, `storage/framework/sessions`) | Cabecera `Authorization: Bearer <access_token>`; el token firmado con `JWT_SECRET` contiene la identidad y no se guarda en el servidor |
+| Protección CSRF | Sí: los formularios envían `@csrf` | No aplica: la API no usa cookies |
+| Duración | `SESSION_LIFETIME` (120 minutos de inactividad) | `JWT_TTL` (60 minutos por defecto, informado en `expires_in`) |
+| Cierre | `POST /logout` invalida la sesión y el token CSRF | No hay logout: el cliente descarta el token y este vence |
+| Sin autenticación | Redirección a `/login` | HTTP 401 en JSON |
+
+Una sesión web no autoriza llamadas a `/api/proyectos`, y un JWT no abre las pantallas Blade: hay que autenticarse en cada canal. Tanto `APP_KEY` (cifra la cookie de sesión) como `JWT_SECRET` (firma los tokens) son secretos que viven solo en `.env`.
 
 ## API JSON
 
@@ -120,7 +140,17 @@ GET devuelve los datos directamente. Las escrituras responden con HTTP 200 y las
 
 ## Pruebas y documentación
 
-Ejecutar `php artisan test`.
+Ejecutar `php artisan test`. La suite usa SQLite en memoria (`phpunit.xml`) y no modifica la base MySQL.
+
+## Entrega en ZIP
+
+Generar el ZIP desde Git, después de hacer commit de los cambios:
+
+```sh
+composer run entrega
+```
+
+El comando usa `git archive` sobre `HEAD` y crea `tech-solutions.zip` en la raíz (ignorado por Git). Solo incluye archivos versionados: quedan fuera `.env`, `vendor/`, `node_modules/`, bases SQLite, sesiones, logs y cualquier otro archivo ignorado. No comprimas la carpeta del proyecto a mano: arrastraría `.env` con `APP_KEY`, `JWT_SECRET` y la contraseña de la base. Quien reciba el ZIP ejecuta `composer run setup`, que crea su propio `.env` desde `.env.example`, y luego `php artisan jwt:secret`.
 
 - [Auditoría histórica](docs/AUDITORIA.md).
 - [Convenciones para agentes](AGENTS.md).
