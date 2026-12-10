@@ -40,6 +40,9 @@
             "npm ci",
             "npm run build"
         ],
+        "entrega": [
+            "git archive --format=zip --prefix=tech-solutions/ --output=tech-solutions.zip HEAD"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
