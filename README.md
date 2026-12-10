@@ -26,7 +26,7 @@ composer run setup
 
 El setup instala dependencias, copia `.env.example` como `.env` si no existe, genera `APP_KEY`, ejecuta las migraciones sobre MySQL (crea `desarrollo_software_1` si aún no existe) y compila el frontend. Se puede repetir conservando configuración y datos; solo admite el entorno `local`.
 
-`.env.example` ya declara la conexión pedida por la pauta:
+`.env.example` ya declara la conexión MySQL de la aplicación:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -154,4 +154,3 @@ El comando usa `git archive` sobre `HEAD` y crea `tech-solutions.zip` en la raí
 
 - [Auditoría histórica](docs/AUDITORIA.md).
 - [Convenciones para agentes](AGENTS.md).
-- [Informe de la evaluación](docs/INFORME_U1.md).
