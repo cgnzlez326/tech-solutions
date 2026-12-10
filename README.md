@@ -118,17 +118,17 @@ Una sesión web no autoriza llamadas a `/api/proyectos`, y un JWT no abre las pa
 
 ## API JSON
 
-| Método | Ruta | Resultado |
-| --- | --- | --- |
-| POST | `/api/registro` | Usuario registrado (`name`, `email`, `password`) |
-| POST | `/api/login` | JWT de acceso (`email`, `password`) |
-| GET | `/api/proyectos` | Listado de proyectos |
-| GET | `/api/proyectos/{id}` | Proyecto por ID |
-| POST | `/api/proyectos` | Proyecto creado con su ID asignado |
-| PUT | `/api/proyectos/{id}` | Proyecto actualizado |
-| DELETE | `/api/proyectos/{id}` | Proyecto eliminado |
+| Método | Ruta | Éxito | Resultado |
+| --- | --- | --- | --- |
+| POST | `/api/registro` | 201 | Usuario registrado (`name`, `email`, `password`) |
+| POST | `/api/login` | 200 | JWT de acceso (`email`, `password`) |
+| GET | `/api/proyectos` | 200 | Arreglo con todos los proyectos; `[]` si no hay ninguno |
+| GET | `/api/proyectos/{id}` | 200 | Proyecto con todos sus campos |
+| POST | `/api/proyectos` | 201 | Proyecto creado, con su `Id` asignado |
+| PUT | `/api/proyectos/{id}` | 200 | Proyecto con los campos actualizados |
+| DELETE | `/api/proyectos/{id}` | 204 | Sin cuerpo |
 
-Las escrituras de proyectos requieren `Nombre`, `Fecha_Inicio`, `Estado`, `Responsable` y `Monto` (numérico, mayor o igual a cero) al crear o actualizar. Envía JSON con `Content-Type: application/json`.
+POST y PUT requieren `Nombre`, `Fecha_Inicio`, `Estado`, `Responsable` y `Monto` (numérico, mayor o igual a cero); un campo ausente, vacío o con solo espacios responde 422. Envía JSON con `Content-Type: application/json`.
 
 Registro responde `201` con `message` y `user`. La contraseña debe tener al menos 8 caracteres y como máximo 72 bytes. Inicio de sesión responde `200` con `access_token`, `token_type` y `expires_in` (segundos), o `401` si las credenciales son incorrectas.
 
@@ -136,7 +136,7 @@ La API y las pantallas usan la misma tabla de proyectos. Envía `Authorization: 
 
 `created_by` identifica al usuario que creó el proyecto. El servidor asigna este campo al crear un proyecto con autenticación y conserva el valor en las ediciones. Los registros sin autor conocido devuelven `null`.
 
-GET devuelve los datos directamente. Las escrituras responden con HTTP 200 y las claves `message` y `datos`. Un ID inexistente responde 404 y una entrada inválida, 422. La API devuelve JSON aunque no se envíe la cabecera `Accept`.
+GET, POST y PUT devuelven el proyecto directamente: `Id`, `Nombre`, `Fecha_Inicio`, `Estado`, `Responsable`, `Monto` y `created_by`. Un ID inexistente responde 404 en GET, PUT y DELETE. La API devuelve JSON aunque no se envíe la cabecera `Accept`.
 
 ## Pruebas y documentación
 
