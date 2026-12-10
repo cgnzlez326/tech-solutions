@@ -27,11 +27,10 @@ class ProyectoController extends Controller
         $proyecto = Proyecto::create($this->validarDatos($request) + [
             'created_by' => $request->user()->getAuthIdentifier(),
         ])->datos();
-        $message = 'Proyecto creado correctamente.';
 
         return $request->is('api/*')
-            ? response()->json(['message' => $message, 'datos' => $proyecto])
-            : redirect()->route('proyectos.index')->with('success', $message);
+            ? response()->json($proyecto, 201)
+            : redirect()->route('proyectos.index')->with('success', 'Proyecto creado correctamente.');
     }
 
     public function show(Request $request, $id) {
@@ -63,25 +62,18 @@ class ProyectoController extends Controller
 
             return $registro->datos();
         });
-        $message = 'Proyecto actualizado correctamente.';
 
         return $request->is('api/*')
-            ? response()->json(['message' => $message, 'datos' => $proyecto])
-            : redirect()->route('proyectos.index')->with('success', $message);
+            ? response()->json($proyecto)
+            : redirect()->route('proyectos.index')->with('success', 'Proyecto actualizado correctamente.');
     }
 
     public function destroy(Request $request, $id) {
-        $proyecto = DB::transaction(function () use ($id) {
-            $registro = $this->buscarProyecto($id, bloquear: true);
-            $registro->delete();
-
-            return $registro->datos();
-        });
-        $message = 'Proyecto eliminado correctamente.';
+        abort_unless(ctype_digit($id) && Proyecto::whereKey($id)->delete(), 404, 'Proyecto no encontrado.');
 
         return $request->is('api/*')
-            ? response()->json(['message' => $message, 'datos' => $proyecto])
-            : redirect()->route('proyectos.index')->with('success', $message);
+            ? response()->noContent()
+            : redirect()->route('proyectos.index')->with('success', 'Proyecto eliminado correctamente.');
     }
 
     private function buscarProyecto(string $id, bool $bloquear = false): Proyecto

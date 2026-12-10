@@ -83,9 +83,9 @@ class ProyectoApiTest extends TestCase
             'CONTENT_TYPE' => 'application/json',
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->token,
         ], json_encode(['Id' => 99, 'created_by' => 99] + $this->datos(), JSON_THROW_ON_ERROR))
-            ->assertOk()
+            ->assertCreated()
             ->assertHeader('content-type', 'application/json')
-            ->assertExactJson(['message' => 'Proyecto creado correctamente.', 'datos' => $proyecto]);
+            ->assertExactJson($proyecto);
         $this->get('/api/proyectos')->assertExactJson([...$proyectos, $proyecto]);
         $this->assertDatabaseHas('proyectos', ['id' => 1, 'created_by' => $this->usuarioId]);
         $this->get('/api/proyectos/1')->assertExactJson($proyecto);
@@ -94,16 +94,16 @@ class ProyectoApiTest extends TestCase
 
         $this->put('/api/proyectos/1', ['created_by' => 99] + $proyecto)
             ->assertOk()
-            ->assertExactJson(['message' => 'Proyecto actualizado correctamente.', 'datos' => $proyecto]);
+            ->assertExactJson($proyecto);
         $this->get('/api/proyectos')->assertExactJson([...$proyectos, $proyecto]);
         $this->get('/api/proyectos/1')->assertExactJson($proyecto);
 
         $this->delete('/api/proyectos/1')
-            ->assertOk()
-            ->assertExactJson(['message' => 'Proyecto eliminado correctamente.', 'datos' => $proyecto]);
+            ->assertNoContent()
+            ->assertContent('');
         $this->get('/api/proyectos')->assertExactJson($proyectos);
         $this->get('/api/proyectos/1')->assertNotFound();
-        $this->post('/api/proyectos', $this->datos())->assertJsonPath('datos.Id', 2);
+        $this->post('/api/proyectos', $this->datos())->assertJsonPath('Id', 2);
     }
 
     public function test_an_empty_legacy_file_does_not_trigger_example_projects(): void
@@ -127,7 +127,7 @@ class ProyectoApiTest extends TestCase
 
         $this->get('/api/proyectos/7')->assertOk()->assertExactJson(['Id' => 7, 'created_by' => null] + $this->datos());
         $this->get('/api/proyectos/8')->assertOk()->assertJsonPath('created_by', $this->usuarioId);
-        $this->post('/api/proyectos', $this->datos())->assertJsonPath('datos.Id', 9);
+        $this->post('/api/proyectos', $this->datos())->assertJsonPath('Id', 9);
         $this->assertSame($json, Storage::disk('local')->get('proyectos.json'));
     }
 
@@ -149,7 +149,7 @@ class ProyectoApiTest extends TestCase
     {
         $this->seed();
         $datosInvalidos = [
-            'Nombre' => 'Proyecto inválido',
+            'Nombre' => '   ',
             'Fecha_Inicio' => 'fecha-inválida',
             'Estado' => '',
             'Responsable' => '',
@@ -158,11 +158,11 @@ class ProyectoApiTest extends TestCase
 
         $this->post('/api/proyectos', $datosInvalidos)
             ->assertUnprocessable()
-            ->assertJsonStructure(['message', 'errors' => ['Fecha_Inicio', 'Estado', 'Responsable', 'Monto']]);
+            ->assertJsonStructure(['message', 'errors' => ['Nombre', 'Fecha_Inicio', 'Estado', 'Responsable', 'Monto']]);
 
         $this->put('/api/proyectos/1', $datosInvalidos)
             ->assertUnprocessable()
-            ->assertJsonStructure(['message', 'errors' => ['Fecha_Inicio', 'Estado', 'Responsable', 'Monto']]);
+            ->assertJsonStructure(['message', 'errors' => ['Nombre', 'Fecha_Inicio', 'Estado', 'Responsable', 'Monto']]);
     }
 
     public function test_update_and_destroy_of_missing_project_return_json_404(): void
